@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qontact</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#f2f4f7;color:#14213d;line-height:1.6}
+.demo{background:#fff3cd;color:#664d03;text-align:center;padding:8px 12px;font-size:14px;font-weight:600}
+main{max-width:420px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;margin-bottom:20px}
+.logo{font-size:30px;font-weight:800;direction:ltr}
+.logo b{color:#e85d04}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
+h1{font-size:20px;margin-bottom:6px}
+p{color:#566073;font-size:15px}
+button{font:inherit;width:100%;cursor:pointer;border-radius:12px;padding:14px;margin-top:12px}
+.opt{background:#fff;color:#14213d;border:2px solid #dde2ea;text-align:right;font-weight:600}
+.opt[aria-pressed=true]{border-color:#e85d04;background:#fff4ec}
+.main{background:#14213d;color:#fff;border:0;font-weight:700}
+.main:disabled{opacity:.4;cursor:default}
+.link{background:none;border:0;color:#566073;text-decoration:underline}
+textarea{font:inherit;width:100%;margin-top:12px;padding:12px;border:2px solid #dde2ea;border-radius:12px;resize:vertical;min-height:90px}
+button:focus-visible,textarea:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.phone{background:#14213d;color:#fff;border-radius:16px;padding:16px;margin-top:16px;text-align:right}
+.phone small{opacity:.7}
+.phone div{margin-top:6px;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.center{text-align:center}
+.tick{font-size:44px;color:#15803d}
+[hidden]{display:none!important}
+footer{text-align:center;font-size:13px;color:#566073;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="demo">نسخة اختبار: الرسالة بتتسجل بس، ولسه مفيش تنبيه بيوصل لصاحب العربية. متعتمدش عليها</div>
+<main>
+<header><div class="logo"><b>Q</b>ontact</div><p>وصّل لصاحب العربية من غير ما تعرف رقمه</p></header>
+
+<section id="s1" class="card">
+  <h1>محتاج صاحب العربية في إيه؟</h1>
+  <p>اختار السبب</p>
+  <button type="button" class="opt" aria-pressed="false" data-reason="blocked" data-msg="عربيتك قافلة عليا، ممكن تحركها؟">🚗 العربية قافلة عليا</button>
+  <button type="button" class="opt" aria-pressed="false" data-reason="hit" data-msg="عربيتك اتخبطت، ياريت تنزل تشوفها.">💥 العربية اتخبطت</button>
+  <button type="button" class="opt" aria-pressed="false" data-reason="lights" data-msg="نور العربية سايب مفتوح.">💡 النور مفتوح</button>
+  <button type="button" class="opt" aria-pressed="false" data-reason="open" data-msg="فيه شباك أو باب مفتوح في عربيتك.">🪟 شباك أو باب مفتوح</button>
+  <button type="button" class="opt" aria-pressed="false" data-reason="other" data-msg="">✏️ رسالة تانية</button>
+  <textarea id="text" maxlength="200" aria-label="رسالتك" placeholder="اكتب رسالتك هنا" hidden></textarea>
+  <p id="status" role="alert"></p>
+  <button type="button" class="main" id="send" disabled>ابعت</button>
+</section>
+
+<section id="s2" class="card center" hidden aria-live="polite">
+  <div class="tick">✓</div>
+  <h1>الرسالة اتسجلت</h1>
+  <p>دي نسخة اختبار، ولسه صاحب العربية مش بيوصله تنبيه.</p>
+</section>
+
+<footer>في الفكرة دي رقمك ورقم صاحب العربية مش بيظهروا لبعض</footer>
+</main>
+<script src="config.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},opts=document.querySelectorAll('.opt'),chosen=null;
+function check(){$('send').disabled=busy||!chosen||(!chosen.dataset.msg&&!$('text').value.trim())}
+opts.forEach(function(b){b.onclick=function(){
+  chosen=b;opts.forEach(function(o){o.setAttribute('aria-pressed',o===b)});
+  $('text').hidden=!!b.dataset.msg;check();
+}});
+$('text').oninput=check;
+var code=new URLSearchParams(location.search).get('c'),cfg=window.QONTACT||{},busy=false;
+var errors={rate_limited:'اتبعتت رسايل كتير للملصق ده. جرب تاني بعدين.',tag_unavailable:'الملصق ده غير مفعّل أو اللينك غلط.'};
+function say(t){$('status').textContent=t}
+if(!code)say('امسح الـQR اللي على العربية تاني، اللينك ناقص.');
+$('send').onclick=async function(){
+  if(busy)return;
+  if(!code){say('اللينك ناقص كود الملصق.');return}
+  busy=true;$('send').disabled=true;say('جاري الإرسال...');
+  try{
+    var r=await fetch(cfg.url+'/rest/v1/rpc/send_alert',{method:'POST',
+      headers:{apikey:cfg.key,'Content-Type':'application/json'},
+      body:JSON.stringify({p_code:code,p_reason:chosen.dataset.reason,p_note:chosen.dataset.reason==='other'?$('text').value.trim():null})});
+    if(!r.ok){var e=await r.json().catch(function(){return{}});say(errors[e.message]||'حصلت مشكلة ('+r.status+'). الرسالة ماتسجلتش.');}
+    else{$('s1').hidden=true;$('s2').hidden=false;scrollTo(0,0)}
+  }catch(x){say('مقدرناش نتصل. راجع الإنترنت وجرب تاني.')}
+  busy=false;check();
+};
+</script>
+</body>
+</html>
